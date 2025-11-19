@@ -1,0 +1,86 @@
+name: flat-check
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-postgres}"
+      POSTGRES_DB: "${POSTGRES_DB:-flat_check}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/18/docker
+    ports:
+      - "5432:5432"
+    restart: always
+  mailhog:
+    image: mailhog/mailhog
+    container_name: mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  redis:
+    image: redis:6
+    container_name: redis-test
+    ports:
+      - "6379:6379"
+
+  queue:
+    image: rabbitmq:4.2.0-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: "${RMQ_USER:-rmq_user}"
+      RABBITMQ_DEFAULT_PASS: "${RMQ_PASSWORD:-rmq_password}"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: flat-check-backend
+    container_name: flat-check-api
+    command: bash -c "alembic upgrade head && python3 -m api_app.main"
+    environment:
+      POSTGRES_DB: "${POSTGRES_USER:-flat_check}"
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-postgres}"
+      ENVIRONMENT: CONTAINER
+    volumes:
+      - ./src:/src
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_started
+      queue:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      mailhog:
+        condition: service_started
+
+  worker:
+    image: flat-check-backend
+    container_name: flat-check-worker
+    command: bash -c "python3 -m worker.main"
+    environment:
+      POSTGRES_DB: "${POSTGRES_USER:-flat_check}"
+      POSTGRES_USER: "${POSTGRES_USER:-postgres}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:-postgres}"
+      ENVIRONMENT: CONTAINER
+    volumes:
+      - ./src:/src
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  rabbitmq_data:
+  postgres_data:

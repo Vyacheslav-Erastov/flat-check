@@ -1,0 +1,17 @@
+alembic==1.17.1
+catboost
+email-validator
+fastapi==0.120.2
+git+https://github.com/SC1DR-OFFICIAL/cianparser-with-headers.git
+pandas
+passlib==1.7.4
+pika
+psycopg-binary==3.2.12
+psycopg==3.2.12
+pydantic-settings==2.11.0
+pydantic==2.12.3
+pyjwt
+redis==7.0.1
+scikit-learn
+sqlmodel==0.0.27
+uvicorn==0.38.0
