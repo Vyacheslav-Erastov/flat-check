@@ -1,5 +1,18 @@
 name: flat-check
 services:
+  frontend:
+    build:
+      context: ./frontend
+    image: flat-check-frontend
+    container_name: frontend
+    command: npm run dev
+    volumes:
+      - ./frontend/src:/app/src
+    environment:
+      VITE_API_HOST: ${API_HOST}
+    ports:
+      - "3000:3000"
+
   db:
     image: postgres:18
     environment:
@@ -35,7 +48,7 @@ services:
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      test: rabbitmq-diagnostics --quiet check_running && rabbitmq-diagnostics --quiet check_local_alarms
       interval: 5s
       timeout: 5s
       retries: 5
@@ -45,7 +58,7 @@ services:
       context: .
       dockerfile: Dockerfile
     image: flat-check-backend
-    container_name: flat-check-api
+    container_name: api
     command: bash -c "alembic upgrade head && python3 -m api_app.main"
     environment:
       POSTGRES_DB: "${POSTGRES_USER:-flat_check}"
@@ -60,7 +73,7 @@ services:
       db:
         condition: service_started
       queue:
-        condition: service_healthy
+        condition: service_started
       redis:
         condition: service_started
       mailhog:
@@ -68,7 +81,7 @@ services:
 
   worker:
     image: flat-check-backend
-    container_name: flat-check-worker
+    container_name: worker
     command: bash -c "python3 -m worker.main"
     environment:
       POSTGRES_DB: "${POSTGRES_USER:-flat_check}"

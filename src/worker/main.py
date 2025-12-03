@@ -7,6 +7,7 @@ from sqlmodel import Session
 from shared.database.session import engine
 from shared.database import crud
 from shared.core.config import settings
+from shared.adapters import publisher
 from .modules import parser, ml
 from shared import models
 
@@ -17,7 +18,11 @@ logger = logging.getLogger(__name__)
 def handle_task(channel, method_frame, _, body):
     data = json.loads(body.decode())
     try:
+        logger.info(data["search_params"])
+
         search_results = parser.parse_cian_apartments(data["search_params"])
+
+        logger.info(search_results)
 
         model = ml.train_model(search_results)
 
@@ -34,12 +39,32 @@ def handle_task(channel, method_frame, _, body):
             task = session.get(models.Task, data["id"])
             task.status = models.TaskStatus.COMPLETED
             session.commit()
+        publisher.publish_message(
+            queue="task_events",
+            body=json.dumps(
+                {
+                    "event": "TASK_COMPLETED",
+                    "task_id": data["id"],
+                    "user_id": data["search_params"]["user_id"],
+                }
+            ),
+        )
 
     except Exception as e:
         with Session(engine) as session:
             task = session.get(models.Task, data["id"])
             task.status = models.TaskStatus.FAILED
             session.commit()
+        publisher.publish_message(
+            queue="task_events",
+            body=json.dumps(
+                {
+                    "event": "TASK_FAILED",
+                    "task_id": data["id"],
+                    "user_id": data["user_id"],
+                }
+            ),
+        )
         logger.exception(e)
 
 

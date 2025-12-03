@@ -1,0 +1,21 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+Person(user, "Пользователь", "Взаимодействует с веб-интерфейсом")
+
+System_Boundary(system, "Система FlatCheck") {
+    Container(web_client, "Веб-клиент", "React JavaScript", "Предоставляет веб-интерфейс пользователям")
+    Container(api, "API-сервер", "FastAPI, Python", "Обрабатывает HTTP-запросы, управляет бизнес-логикой")
+    ContainerDb(db, "База данных", "PostgreSQL", "Хранит пользовательские данные, результаты задач")
+    ContainerQueue(mq, "Очередь сообщений", "RabbitMQ", "Оркестрирует асинхронные задачи")
+    Container(worker, "Воркер", "Python", "Обрабатывает задачи оценки стоимости аренды квартир")
+}
+
+Rel(user, web_client, "Использует", "HTTP/HTTPS")
+Rel(web_client, api, "Отправляет запросы", "REST API (HTTP/JSON)")
+Rel(api, db, "Читает/записывает", "SQL")
+Rel(api, mq, "Публикует задачи", "AMQP")
+Rel(worker, mq, "Читает задачи", "AMQP")
+Rel(worker, db, "Записывает результаты", "SQL")
+
+@enduml

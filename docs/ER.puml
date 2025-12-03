@@ -1,0 +1,80 @@
+@startuml
+' Настройки
+hide circle
+skinparam linetype ortho
+
+' Сущности (таблицы)
+
+entity users {
+  * id : UUID <<PK>>
+  --
+  email : EmailStr
+  hashed_password : str
+}
+
+entity search_params {
+  * id : UUID <<PK>>
+  --
+  user_id : UUID <<FK>>
+  name : str
+  description : str
+  * rooms : list <<JSON>>
+  is_by_homeowner : bool
+  min_price : int
+  max_price : int
+  min_balconies : int
+  have_loggia : bool
+  min_house_year : int
+  max_house_year : int
+  min_floor : int
+  max_floor : int
+  min_total_floor : int
+  max_total_floor : int
+  house_material_type : HouseMaterialType
+  metro_station : MetroStation
+  metro_foot_minute : int
+}
+
+entity tasks {
+  * id : UUID <<PK>>
+  --
+  user_id : UUID <<FK>>
+  search_params_id : UUID <<FK>>
+  name : str
+  status : TaskStatus
+  description : str
+}
+
+entity advertisements {
+  * id : UUID <<PK>>
+  --
+  task_id : UUID <<FK>>
+  author : str
+  author_type : str
+  url : str
+  location : str
+  deal_type : str
+  accommodation_type : str
+  floor : int
+  floors_count : int
+  rooms_count : int
+  total_meters : float
+  price_per_month : int
+  commissions : int
+  district : str
+  street : str
+  house_number : str
+  underground : str
+  verdict : str
+  predicted_price : int
+}
+
+' Связи между таблицами
+
+users ||--o{ search_params : "имеет"
+users ||--o{ tasks : "создает"
+search_params ||--o{ tasks : "используется в"
+tasks ||--o{ advertisements : "содержит"
+
+
+@enduml

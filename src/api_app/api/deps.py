@@ -49,8 +49,10 @@ def get_current_user(db: SessionDep, token: TokenDep) -> models.User:
         User: Currnet user
     """
     try:
+        if type(token) != str:
+            token = token.credentials
         payload = jwt.decode(
-            token.credentials, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
+            token, settings.SECRET_KEY, algorithms=[security.ALGORITHM]
         )
         token_data = models.TokenPayload(**payload)
     except (InvalidTokenError, ValidationError) as e:

@@ -77,7 +77,7 @@ def signin_user(db: SessionDep, user_in: UserIn):
         )
     otp = security.generate_otp()
     security.send_otp(otp=otp, email=user.email)
-    return f"Код отправлен на email {user.email}"
+    return {"status": "ok", "email": user.email}
 
 
 @router.post("/verify-otp/")

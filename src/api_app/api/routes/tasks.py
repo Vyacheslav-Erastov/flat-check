@@ -6,6 +6,8 @@ from shared.database import crud
 from ..deps import CurrentUser, SessionDep
 from shared import models
 from shared.adapters import publisher
+from api_app.adapters.websocket_manager import ws_manager
+from api_app.schemas.websocket import WebSocketMessage, WebSocketEvent
 
 router = APIRouter()
 
@@ -56,6 +58,13 @@ def create_task(
     db.refresh(task)
     publisher.publish_message(
         "task_queue", models.TaskOut.model_validate(task).model_dump_json()
+    )
+    ws_manager.add_send_message(
+        message=WebSocketMessage(
+            event=WebSocketEvent.TASK_CREATED,
+            display_message=f"Задача {task.name} успешно создана",
+        ),
+        user_id=current_user.id,
     )
     return task
 
